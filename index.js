@@ -14,7 +14,6 @@ import apiRoutes from "./src/routes/apiRoutes.js";
 const app = express();
 const PORT = process.env.PORT || 8000;
 
-// Required behind Render's HTTPS reverse proxy for secure cookies
 app.set("trust proxy", 1);
 
 const allowedOrigins = [
@@ -40,7 +39,7 @@ app.post(
   handleStripeWebhook
 );
 
-// 3. Better Auth Handler MUST run BEFORE express.json() (works in Express 4 & 5)
+// 3. Better Auth Handler MUST run BEFORE express.json() (compatible with Express 4 & 5)
 const betterAuthHandler = toNodeHandler(auth);
 app.use("/api/auth", (req, res) => {
   req.url = req.originalUrl;
