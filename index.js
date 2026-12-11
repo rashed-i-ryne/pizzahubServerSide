@@ -14,11 +14,21 @@ import apiRoutes from "./src/routes/apiRoutes.js";
 const app = express();
 const PORT = process.env.PORT || 8000;
 
+// Required behind Render's HTTPS reverse proxy for secure cookies
+app.set("trust proxy", 1);
+
+const allowedOrigins = [
+  "http://localhost:3000",
+  "https://pizzahub-lake.vercel.app",
+  process.env.CLIENT_URL?.replace(/\/$/, ""),
+].filter(Boolean);
+
 // 1. CORS (must allow credentials for Better Auth cookies)
 app.use(
   cors({
-    origin: [process.env.CLIENT_URL],
+    origin: allowedOrigins,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
   })
 );
@@ -30,8 +40,12 @@ app.post(
   handleStripeWebhook
 );
 
-// 3. Better Auth Handler MUST run BEFORE express.json()
-app.all("/api/auth/*splat", toNodeHandler(auth));
+// 3. Better Auth Handler MUST run BEFORE express.json() (works in Express 4 & 5)
+const betterAuthHandler = toNodeHandler(auth);
+app.use("/api/auth", (req, res) => {
+  req.url = req.originalUrl;
+  return betterAuthHandler(req, res);
+});
 
 // 4. Standard JSON parser for all remaining REST APIs
 app.use(express.json());

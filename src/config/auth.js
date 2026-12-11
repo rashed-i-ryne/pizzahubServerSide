@@ -5,11 +5,17 @@ import { connectDB } from "./db.js";
 
 const { db, client } = await connectDB();
 
+const trustedOrigins = [
+  "http://localhost:3000",
+  "https://pizzahub-lake.vercel.app",
+  process.env.CLIENT_URL?.replace(/\/$/, ""),
+].filter(Boolean);
+
 export const auth = betterAuth({
   database: mongodbAdapter(db, { client }),
   baseURL: process.env.BETTER_AUTH_URL,
   secret: process.env.BETTER_AUTH_SECRET,
-  trustedOrigins: [process.env.CLIENT_URL],
+  trustedOrigins,
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 6,
@@ -68,12 +74,11 @@ export const auth = betterAuth({
   },
   plugins: [jwt()],
   advanced: {
-    crossSubDomainCookies: {
-      enabled: process.env.NODE_ENV === "production",
-    },
+    useSecureCookies: process.env.NODE_ENV === "production",
     defaultCookieAttributes: {
       sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
       secure: process.env.NODE_ENV === "production",
+      httpOnly: true,
     },
   },
 });
