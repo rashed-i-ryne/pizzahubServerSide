@@ -6,7 +6,10 @@ let clientInstance = null;
 export const connectDB = async () => {
   if (dbInstance) return { db: dbInstance, client: clientInstance };
 
-  clientInstance = new MongoClient(process.env.MONGODB_URI);
+  clientInstance = new MongoClient(process.env.MONGODB_URI, {
+    family: 4,
+    serverSelectionTimeoutMS: 10000,
+  });
   await clientInstance.connect();
   dbInstance = clientInstance.db("pizzahub");
 
